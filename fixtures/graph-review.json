@@ -1,0 +1,12 @@
+{
+  "platform": "seed",
+  "externalId": "fixture-graph-review",
+  "title": "Graph review",
+  "startedAt": "2026-11-30T20:15:00Z",
+  "messages": [
+    { "role": "user", "text": "I keep mixing up recursive DFS and the stack version. How do they differ?" },
+    { "role": "assistant", "text": "Recursive DFS uses the call stack to remember where to return. The iterative version keeps an explicit stack: push neighbors, then pop the next node to visit. Very deep graphs can overflow the call stack, which the explicit stack avoids." },
+    { "role": "user", "text": "Which should I use for detecting a cycle in a directed graph?" },
+    { "role": "assistant", "text": "Recursive DFS is usually clearer there. Color each node white, gray or black. Reaching a gray node means you found a back edge, so the graph has a cycle." }
+  ]
+}

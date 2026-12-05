@@ -6,7 +6,7 @@ Draft 1, 2026-12-05. Scope: one weekend. For the MVP this document replaces [SPE
 
 Upload a ChatGPT export once, describe what you are studying, approve a suggested goal and topics, and get snippets, notes and problem tables, with a report on how good they are against the goal.
 
-The MVP should show two things:
+The MVP must be something an end user can use on their own, not only a demo. It should show two things:
 
 - A plain-language goal drives what the agent produces.
 - The quality of that output is measured.
@@ -49,6 +49,9 @@ Because there is no connector, the localhost limitation (R-1 in [RISKS.md](RISKS
 | V-9 | Remove unwanted items | Snippets, notes and table rows can be removed |
 | V-10 | Produce a quality report | Scores for topics, snippets and artifacts, each with counts and failing examples |
 | V-11 | Show progress and cost | Each step shows status, tokens and cost; a failed step shows why and can be retried without repeating finished ones |
+| V-12 | A new user can find their way without help | Each screen says what to do next; the upload screen explains how to get a ChatGPT export |
+| V-13 | Problems are explained in plain language | A missing API key, wrong file or failed step says what happened and how to fix it |
+| V-14 | Setup works from the README alone | Someone with Docker, Node 22 and their own Claude API key can run the app by following it |
 
 ## 5. UI
 
@@ -150,6 +153,7 @@ Postgres, using the same table names as SPEC section 7 where they overlap, so la
 | --- | --- |
 | `goals`, `topics` | The approved goal, specs, rules and topics |
 | `chats`, `messages` | Normalized chats; unique on platform and external id |
+| `goal_chats` | Which chats were pre-ticked and which you chose; why a chat is not covered |
 | `chat_topics` | Assignments and reasons |
 | `pages`, `blocks` | One text block (note) and one table block per topic |
 | `snippets` | Exact quotes, source chat, removed flag |
@@ -157,6 +161,18 @@ Postgres, using the same table names as SPEC section 7 where they overlap, so la
 | `grades` | Item, check, score, reason, your agree or disagree |
 
 Removed items are hidden, not erased, so the report still describes what was generated.
+
+### Designed for hosting later
+
+The MVP is local, but these choices keep a hosted version from needing a rewrite:
+
+- Root tables carry a workspace id, and one function decides the current workspace.
+- Settings and the API key come from environment variables and stay on the server.
+- All data lives in Postgres, not in files on the web server.
+- Long work runs in a worker that claims jobs with a lease, so there can be more than one.
+- Spending is recorded for every model call and capped per goal.
+
+Hosting still needs sign-in, access checks on every request, upload limits, data expiry or deletion, and abuse handling.
 
 ## 8. Quality report
 
@@ -174,20 +190,20 @@ You hand-check 20 graded items. Report counts beside percentages, and how often 
 
 ## 9. Scaffolding plan
 
-**Do not start until the owner says so.**
+Scaffolding (S1 to S7) was completed on 2026-12-05.
 
 ### Before starting
 
-- [ ] Node 22 (the machine had 23.5.0 on 2026-12-05)
-- [ ] pnpm 10.12.4 (present)
-- [ ] Docker Desktop running
-- [ ] Claude API key
+- [x] Node 22
+- [x] pnpm 10.12.4
+- [x] Docker Desktop running
+- [x] Claude API key
 - [ ] ChatGPT export in `exports/`, which git ignores (needed for the parser, not for scaffolding)
 
 ### Layout
 
 ```
-docker-compose.yml      Postgres only, bound to 127.0.0.1
+docker-compose.yml      Postgres only, on 127.0.0.1:5433
 .env.example            DATABASE_URL, ANTHROPIC_API_KEY, spending cap
 src/app/                Next.js screens and API routes
 src/components/         UI components
@@ -198,6 +214,8 @@ src/llm/                Claude client, cost tracking
 src/worker/             Polls the jobs table
 src/eval/               Graders and report
 fixtures/               Hand-written, synthetic chats
+scripts/                Seed and check scripts
+drizzle/                Generated migrations
 tests/
 ```
 

@@ -1,0 +1,10 @@
+{
+  "platform": "seed",
+  "externalId": "fixture-weekend-plans",
+  "title": "Weekend plans",
+  "startedAt": "2026-11-29T15:30:00Z",
+  "messages": [
+    { "role": "user", "text": "Any ideas for a rainy Saturday?" },
+    { "role": "assistant", "text": "You could visit a museum, try a new soup recipe, or have a board game afternoon with friends." }
+  ]
+}

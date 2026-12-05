@@ -1,0 +1,12 @@
+{
+  "platform": "seed",
+  "externalId": "fixture-bfs-drills",
+  "title": "BFS drills",
+  "startedAt": "2026-12-01T18:00:00Z",
+  "messages": [
+    { "role": "user", "text": "Why does BFS find the shortest path in an unweighted graph?" },
+    { "role": "assistant", "text": "BFS explores the graph level by level, so the first time it reaches a node is by a path with the fewest edges. A queue gives level order. Mark a node visited when you enqueue it, not when you dequeue it, so it is never queued twice." },
+    { "role": "user", "text": "Can you show pseudocode for Number of Islands with BFS?" },
+    { "role": "assistant", "text": "For each unvisited land cell, add one to the count and run BFS from it:\n\n```\ncount = 0\nfor each cell:\n  if cell is land and not visited:\n    count += 1\n    queue = [cell]; mark cell visited\n    while queue:\n      c = queue.popleft()\n      for n in neighbors(c):\n        if n is land and not visited:\n          mark n visited; queue.append(n)\nreturn count\n```\n\nThis is O(rows * cols) time." }
+  ]
+}

@@ -15,6 +15,7 @@ Newest entries go at the bottom. To reverse a decision, add a new entry that nam
 | D9 | 2026-12-02 | Chats enter through one ingest function | Recommended |
 | D10 | 2026-12-05 | Only new, changed or unprocessed chats are run; no approval to start collecting snippets | Owner |
 | D11 | 2026-12-05 | Build a one-weekend MVP first, defined in MVP.md: one-time ChatGPT import, note and problem table, view and delete, Postgres in Docker | Owner |
+| D12 | 2026-12-05 | The MVP runs locally but is designed so it can be hosted later | Owner |
 
 **D1.** The proposal said both that nothing takes effect until accepted and that the agent writes directly outside user-owned sections. Approving every edit would leave pages out of date until the user clicks, which weakens the product's main claim. So once a goal is approved, the notes, artifacts and snippets the agent generates apply directly. New topics and edits to user-owned content still wait. This departs from the proposal, which made new pages and suggested snippets wait for approval. Revised on 2026-12-05.
 
@@ -43,3 +44,5 @@ Local costs nothing, and a static Replay covers the portfolio. A VPS is the chea
 **D10.** The proposal's diagrams show a goal edit re-checking recent chats, and a card asking whether to start saving snippets for a subject. Re-checking means picking up chats that are new, have changed or have not been processed, which the ingestion rules already cover. A chat that was processed and has not changed stays as it is, even after a goal edit. The card is dropped.
 
 **D11.** The full plan is too large for a first version. The MVP takes the place of D2's weekend scope and leaves MCP, incremental updates, ownership, Replay and hosting for later. The weekend is not dated.
+
+**D12.** What this means in practice is listed in MVP.md, section 7.
