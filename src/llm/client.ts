@@ -17,15 +17,15 @@ export type StructuredCall<T extends z.ZodType> = {
   user: string;
   schema: T;
   maxTokens?: number;
+  /** The run this call belongs to. The spending cap applies to each run. */
   jobId?: string;
-  goalId?: string;
 };
 
-export async function spentUsd(db: Db, goalId: string): Promise<number> {
+export async function spentUsd(db: Db, jobId: string): Promise<number> {
   const [row] = await db
     .select({ total: sql<number>`coalesce(sum(${runSteps.costUsd}), 0)` })
     .from(runSteps)
-    .where(eq(runSteps.goalId, goalId));
+    .where(eq(runSteps.jobId, jobId));
   return Number(row?.total ?? 0);
 }
 
@@ -34,12 +34,12 @@ export async function callStructured<T extends z.ZodType>(call: StructuredCall<T
   if (!env.hasApiKey) {
     throw new PermanentError("ANTHROPIC_API_KEY is missing. Add it to .env and restart.");
   }
-  if (call.goalId && (await spentUsd(call.db, call.goalId)) >= env.spendingCapUsd) {
-    throw new PermanentError(`The spending cap of $${env.spendingCapUsd} for this goal has been reached.`);
+  if (call.jobId && (await spentUsd(call.db, call.jobId)) >= env.spendingCapUsd) {
+    throw new PermanentError(`The spending cap of $${env.spendingCapUsd} for this run has been reached.`);
   }
 
   const started = Date.now();
-  const record = { jobId: call.jobId, goalId: call.goalId, step: call.step, model: call.model };
+  const record = { jobId: call.jobId, step: call.step, model: call.model };
   const usage = { inputTokens: 0, outputTokens: 0, costUsd: 0 };
   try {
     // Sonnet can hand a refused request to a fallback model; Haiku has no server-side fallback.

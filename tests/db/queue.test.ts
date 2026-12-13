@@ -98,8 +98,8 @@ describe("ingest", () => {
       startedAt: null,
       messages: [{ role: "user", text: "hi" }],
     };
-    expect(await ingestChat(handle.db, workspaceId, chat)).toBe("added");
-    expect(await ingestChat(handle.db, workspaceId, chat)).toBe("skipped");
+    expect(await ingestChat(handle.db, workspaceId, chat)).toMatchObject({ status: "added" });
+    expect(await ingestChat(handle.db, workspaceId, chat)).toMatchObject({ status: "unchanged" });
     expect(await handle.db.select().from(chats).where(eq(chats.externalId, "a"))).toHaveLength(1);
   });
 });

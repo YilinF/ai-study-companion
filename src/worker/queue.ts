@@ -14,7 +14,7 @@ export class PermanentError extends Error {}
 
 export async function enqueue(
   db: Db,
-  job: { workspaceId: string; kind: string; dedupeKey: string; goalId?: string; payload?: unknown },
+  job: { workspaceId: string; kind: string; dedupeKey: string; payload?: unknown },
 ): Promise<boolean> {
   const rows = await db.insert(jobs).values(job).onConflictDoNothing().returning({ id: jobs.id });
   return rows.length > 0;

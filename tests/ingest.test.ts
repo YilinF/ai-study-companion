@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { contentHash, normalizedChat } from "@/ingest/chat";
 
-const fixtures = readdirSync("fixtures").map((f) => JSON.parse(readFileSync(`fixtures/${f}`, "utf8")));
+const fixtures = readdirSync("fixtures").filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(`fixtures/${f}`, "utf8")));
 
 describe("normalized chats", () => {
   it("accepts every fixture", () => {

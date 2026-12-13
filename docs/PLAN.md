@@ -38,11 +38,11 @@ Do not cut the eval or the protection of user entries.
 | Data | Needed by | Notes |
 | --- | --- | --- |
 | Parser fixtures in the export's shape, in `fixtures/chatgpt/` | M1 | Branched chat, voice chat, `thoughts` messages, empty root, attachment, unreadable chat. Copy the structure, never real content. |
-| Your 15 trimmed chats | M1 | Ready in `exports/trimmed/`. To test updates on real data, hold back the newest 5, and the later messages of a few older ones. |
+| Your 15 trimmed chats | M1 | Ready in `exports/me/trimmed/`. To test updates on real data, hold back the newest 5, and the later messages of a few older ones. |
 | Passages you marked as worth keeping, with a reason for each, in 8 of your chats | 5 chats in M2, 3 more by M3, all before seeing output for them | 5 shape the prompt and 3 are only for scoring. Keep them in `exports/`. |
 | The same from one or two other people | Optional, M4 or later | Shows where people disagree |
 | About 15 fake chats and their answer key | M3 | Writing them takes real time. Draft them during M1 and M2, or generate with a model and check every planted item by hand. At least two should be long, and one should be split into an earlier and a later part. |
-| Exports from other people, including subjects other than DSA | Ask early; test from M4 | Study chats only, trimmed by them, with a clear yes. Ask separately before showing any in the video. Keep one person's aside and untouched while tuning. |
+| Exports from other people, including subjects other than DSA | Ask early; test from M4 | Study chats only, trimmed by them, with a clear yes. Each goes in its own `exports/<name>/` folder. Ask separately before showing any in the video. Keep one person's aside and untouched while tuning. |
 
 Also add `runs/` to `.gitignore` before the first real run, because run files contain quotes from your chats.
 
@@ -58,7 +58,7 @@ Also add `runs/` to `.gitignore` before the first real run, because run files co
 
 | Risk | Effect | Response |
 | --- | --- | --- |
-| The spending cap only applies to calls with a `goalId`, and this design has no goals | An agent loop or repeated eval runs are not capped | In M2, cap per run instead |
+| The spending cap applies per job, and only to calls given a `jobId` | A script such as the eval can run without a cap | In M2, give every run a job, and cap repeated eval runs |
 | The client is not streaming and defaults to 16,000 output tokens | The single call may run out of output | Check in M2; stream, or write one note per call |
 | The client handles one structured call, not tools | The tool loop is new code and the most uncertain work | Get `skip` and `add_entry` working first, then add tools |
 | Upload size limits in this Next.js version | A full export (2.8 MB for 36 chats) may be rejected | Read `node_modules/next/dist/docs/` before the M1 upload work |

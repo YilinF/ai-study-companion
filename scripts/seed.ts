@@ -7,7 +7,7 @@ const { db, close } = getDb();
 try {
   for (const file of (await readdir("fixtures")).filter((f) => f.endsWith(".json")).sort()) {
     const chat = JSON.parse(await readFile(`fixtures/${file}`, "utf8"));
-    console.log(`${file}: ${await ingestChat(db, currentWorkspaceId(), chat)}`);
+    console.log(`${file}: ${(await ingestChat(db, currentWorkspaceId(), chat)).status}`);
   }
 } finally {
   await close();

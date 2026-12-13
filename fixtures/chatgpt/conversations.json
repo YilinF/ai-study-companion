@@ -1,0 +1,362 @@
+[
+  {
+    "conversation_id": "fx-branched",
+    "id": "fx-branched",
+    "title": "Branched chat",
+    "create_time": 1790000000,
+    "current_node": "br-1",
+    "mapping": {
+      "br-root": {
+        "id": "br-root",
+        "message": null,
+        "parent": null
+      },
+      "br-0": {
+        "id": "br-0",
+        "parent": "br-root",
+        "message": {
+          "id": "br-0",
+          "author": {
+            "role": "user"
+          },
+          "create_time": 1790000010,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "How does BFS find the shortest path?"
+            ]
+          },
+          "metadata": {}
+        }
+      },
+      "br-1": {
+        "id": "br-1",
+        "parent": "br-0",
+        "message": {
+          "id": "br-1",
+          "author": {
+            "role": "assistant"
+          },
+          "create_time": 1790000020,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "It visits nodes level by level, so the first visit uses the fewest edges."
+            ]
+          },
+          "metadata": {}
+        }
+      },
+      "br-old-q": {
+        "id": "br-old-q",
+        "parent": "br-root",
+        "message": {
+          "id": "br-old-q",
+          "author": {
+            "role": "user"
+          },
+          "create_time": 1790000001,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "What is BFS?"
+            ]
+          },
+          "metadata": {}
+        }
+      },
+      "br-old-a": {
+        "id": "br-old-a",
+        "parent": "br-old-q",
+        "message": {
+          "id": "br-old-a",
+          "author": {
+            "role": "assistant"
+          },
+          "create_time": 1790000002,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "A graph search."
+            ]
+          },
+          "metadata": {}
+        }
+      }
+    }
+  },
+  {
+    "conversation_id": "fx-voice",
+    "id": "fx-voice",
+    "title": "Voice chat",
+    "create_time": 1790086400,
+    "current_node": "vo-1",
+    "mapping": {
+      "vo-root": {
+        "id": "vo-root",
+        "message": null,
+        "parent": null
+      },
+      "vo-0": {
+        "id": "vo-0",
+        "parent": "vo-root",
+        "message": {
+          "id": "vo-0",
+          "author": {
+            "role": "user"
+          },
+          "create_time": 1790086401,
+          "content": {
+            "content_type": "multimodal_text",
+            "parts": [
+              {
+                "content_type": "audio_transcription",
+                "text": "Why does a queue give level order?"
+              },
+              {
+                "content_type": "real_time_user_audio_video_asset_pointer"
+              }
+            ]
+          },
+          "metadata": {}
+        }
+      },
+      "vo-1": {
+        "id": "vo-1",
+        "parent": "vo-0",
+        "message": {
+          "id": "vo-1",
+          "author": {
+            "role": "assistant"
+          },
+          "create_time": 1790086402,
+          "content": {
+            "content_type": "multimodal_text",
+            "parts": [
+              {
+                "content_type": "audio_transcription",
+                "text": "First in, first out keeps closer nodes ahead."
+              },
+              {
+                "content_type": "audio_asset_pointer"
+              }
+            ]
+          },
+          "metadata": {}
+        }
+      }
+    }
+  },
+  {
+    "conversation_id": "fx-thoughts",
+    "id": "fx-thoughts",
+    "title": "Chat with thoughts",
+    "create_time": 1790172800,
+    "current_node": "th-6",
+    "mapping": {
+      "th-root": {
+        "id": "th-root",
+        "message": null,
+        "parent": null
+      },
+      "th-0": {
+        "id": "th-0",
+        "parent": "th-root",
+        "message": {
+          "id": "th-0",
+          "author": {
+            "role": "system"
+          },
+          "create_time": null,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              ""
+            ]
+          },
+          "metadata": {
+            "is_visually_hidden_from_conversation": true
+          }
+        }
+      },
+      "th-1": {
+        "id": "th-1",
+        "parent": "th-0",
+        "message": {
+          "id": "th-1",
+          "author": {
+            "role": "user"
+          },
+          "create_time": 1790172801,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "When should I mark a node visited?"
+            ]
+          },
+          "metadata": {}
+        }
+      },
+      "th-2": {
+        "id": "th-2",
+        "parent": "th-1",
+        "message": {
+          "id": "th-2",
+          "author": {
+            "role": "assistant"
+          },
+          "create_time": 1790172802,
+          "content": {
+            "content_type": "thoughts",
+            "thoughts": [
+              {
+                "summary": "private",
+                "content": "private"
+              }
+            ]
+          },
+          "metadata": {}
+        }
+      },
+      "th-3": {
+        "id": "th-3",
+        "parent": "th-2",
+        "message": {
+          "id": "th-3",
+          "author": {
+            "role": "assistant"
+          },
+          "create_time": 1790172803,
+          "content": {
+            "content_type": "reasoning_recap",
+            "content": "Thought for 2s"
+          },
+          "metadata": {}
+        }
+      },
+      "th-4": {
+        "id": "th-4",
+        "parent": "th-3",
+        "message": {
+          "id": "th-4",
+          "author": {
+            "role": "assistant"
+          },
+          "create_time": 1790172804,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "search query"
+            ]
+          },
+          "metadata": {},
+          "recipient": "web"
+        }
+      },
+      "th-5": {
+        "id": "th-5",
+        "parent": "th-4",
+        "message": {
+          "id": "th-5",
+          "author": {
+            "role": "tool"
+          },
+          "create_time": 1790172805,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "tool output"
+            ]
+          },
+          "metadata": {}
+        }
+      },
+      "th-6": {
+        "id": "th-6",
+        "parent": "th-5",
+        "message": {
+          "id": "th-6",
+          "author": {
+            "role": "assistant"
+          },
+          "create_time": null,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "Mark it when you add it to the queue."
+            ]
+          },
+          "metadata": {}
+        }
+      }
+    }
+  },
+  {
+    "conversation_id": "fx-attachment",
+    "id": "fx-attachment",
+    "title": "Chat with an attachment",
+    "create_time": 1790259200,
+    "current_node": "at-1",
+    "mapping": {
+      "at-root": {
+        "id": "at-root",
+        "message": null,
+        "parent": null
+      },
+      "at-0": {
+        "id": "at-0",
+        "parent": "at-root",
+        "message": {
+          "id": "at-0",
+          "author": {
+            "role": "user"
+          },
+          "create_time": 1790259201,
+          "content": {
+            "content_type": "multimodal_text",
+            "parts": [
+              {
+                "content_type": "image_asset_pointer",
+                "asset_pointer": "file-service://made-up"
+              },
+              "Is this traversal right?"
+            ]
+          },
+          "metadata": {
+            "attachments": [
+              {
+                "name": "tree.png"
+              }
+            ]
+          }
+        }
+      },
+      "at-1": {
+        "id": "at-1",
+        "parent": "at-0",
+        "message": {
+          "id": "at-1",
+          "author": {
+            "role": "assistant"
+          },
+          "create_time": 1790259202,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "The order is right for preorder."
+            ]
+          },
+          "metadata": {}
+        }
+      }
+    }
+  },
+  {
+    "conversation_id": "fx-unreadable",
+    "id": "fx-unreadable",
+    "title": "Unreadable chat",
+    "create_time": 1790345600,
+    "current_node": "gone",
+    "mapping": {}
+  }
+]
