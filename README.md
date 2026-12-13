@@ -1,8 +1,8 @@
 # Study Companion
 
-An update agent for people who study with AI. Tell it what you're studying once, and it keeps your notes up to date from your AI chats: it decides what is worth keeping, explains why, and never overwrites your edits.
+Keeps notes on what is worth reviewing from your AI study chats, such as mistakes and ideas that clicked. It builds the first notes from your ChatGPT history. After that, an agent reads each new or continued chat and decides what, if anything, to change, without overwriting your edits.
 
-**Status:** the MVP is scaffolded. The screens, database, worker and Claude client are in place; upload and generation are not built yet.
+**Status:** early scaffold. The database, worker and Claude client are in place. Upload, notes and the agent are not built yet.
 
 ## Run it locally
 
@@ -29,9 +29,5 @@ pnpm worker                 # in a second terminal
 
 | Document | What it covers |
 | --- | --- |
-| [MVP](docs/MVP.md) | The one-weekend version: scope, screens, scaffolding and plan. Start here. |
-| [Specification](docs/SPEC.md) | What to build, with numbered requirements |
-| [Plan](docs/PLAN.md) | Milestones, exit criteria and what to cut first |
-| [Risks](docs/RISKS.md) | Blockers, risks and open questions |
-| [Decisions](docs/DECISIONS.md) | What was decided and why, including hosting |
-| [Original proposal](<Study companion build plan (v3, Dec 2).md>) | The pitch and background. Uses the earlier name, Recall. |
+| [Specification](docs/SPEC.md) | What gets built |
+| [Plan](docs/PLAN.md) | Milestones, data, open questions and risks |

@@ -4,12 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const steps = [
-  ["/", "Start"],
-  ["/chats", "Choose chats"],
-  ["/review", "Review draft"],
-  ["/progress", "Progress"],
-  ["/results", "Results"],
-  ["/quality", "Quality"],
+  ["/", "Upload"],
+  ["/notes", "Notes"],
+  ["/activity", "Activity log"],
 ] as const;
 
 export function Nav() {

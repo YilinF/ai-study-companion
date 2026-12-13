@@ -1,284 +1,202 @@
 # Study Companion: specification
 
-Status: draft 1, 2026-12-02. Derived from the [project proposal](<../Study companion build plan (v3, Dec 2).md>). Where the two disagree, this document wins; the reasons are in [DECISIONS.md](DECISIONS.md). Milestones are in [PLAN.md](PLAN.md), and risks in [RISKS.md](RISKS.md).
+Draft 3, 2026-12-13. Milestones and timeline are in [PLAN.md](PLAN.md).
 
-Choices marked **(default)** fill a gap in the proposal and haven't been confirmed by the project owner.
+Choices marked **(default)** have not been confirmed. See the open questions in the plan.
 
 ## 1. Product
 
-Study Companion is an update agent for people who study with AI. The user describes what they are studying. After each study chat, the agent decides whether anything is worth keeping and updates the user's notes to match.
+Study Companion keeps notes on what is worth reviewing from your AI study chats: mistakes, ideas that clicked, and choices between approaches. It builds the first notes from your history. After that, an agent reads each new or continued chat and decides what, if anything, to change.
 
-The build must prove three claims:
+A chat assistant can summarize your chats when asked. The difference here is a set of notes that persists: the agent updates only what a new chat affects, marks mistakes you have fixed, and never overwrites your edits.
 
-| | Claim | Proven by |
+New activity reaches the app when you upload a newer export. It can be a new chat, or new messages in an old one. For testing, part of one export is held back, including the later messages of some chats, and then given to the agent one chat at a time in date order. This document calls that replay.
+
+## 2. What gets built
+
+| Piece | What it does |
+| --- | --- |
+| Upload | Reads a ChatGPT export, finds new and continued chats, and lets you choose which to use |
+| Initial notes | A pipeline that writes notes by topic from the older chats, with verified quotes |
+| Update agent | Reads each new or continued chat, decides what to do, does it with tools and records it in an activity log |
+| Eval | Scores the initial notes and the agent on fake chats with known answers |
+| Web app | Screens for upload, notes and the activity log, running locally |
+| Demo video | A recording of the agent processing new chats, linked from the GitHub README |
+
+## 3. Initial notes
+
+Fixed steps. No agent.
+
+1. One call per chat extracts findings.
+2. One call groups the findings into topics and marks mistakes and confusions open or resolved.
+3. One call per topic writes the note.
+4. Code checks every quote.
+
+A single call with all chats in one prompt is built first, as the baseline. The eval decides which one makes the notes.
+
+A prompt, verbosity (short or detailed) and format (bullets or prose) are optional **(default)**. The model chooses the topics.
+
+Prompts are written for any subject. The demo uses DSA.
+
+## 4. Update agent
+
+For each new or continued chat, the agent gets the new messages, the earlier messages of that chat as context, and a list of the notes. It then chooses its own tool calls until it is done.
+
+| Tool | What it does |
+| --- | --- |
+| `list_notes` | Topics, entries and their status |
+| `read_note(id)` | A note with owner and version for each entry |
+| `search_chats(query)` | Matching messages in earlier chats |
+| `read_chat(id, from, to)` | Messages in that range |
+| `create_note(topic)` | Starts a note for a new topic |
+| `add_entry(note, finding)` | Records a new finding |
+| `edit_entry(id, version, text)` | Changes an entry the agent owns |
+| `mark_resolved(id, evidence)` | Marks a mistake or confusion fixed, with a quote |
+| `suggest_edit(id, text)` | Proposes a change to an entry you edited |
+| `skip(reason)` | Changes nothing |
+
+Rules enforced in code, not in the prompt:
+
+- Editing an entry makes it yours. The agent can only suggest changes to it, or propose that it is resolved.
+- A write names the version the agent read. It is rejected if the entry has changed.
+- A quote must match the named message exactly, or the write is rejected and returned to the agent.
+- The agent cannot delete.
+- A run has a turn limit and a cost limit.
+- Each message is processed once. A failed run leaves the notes unchanged.
+- If an earlier message was changed, such as by editing a prompt, everything from that point counts as new. Entries keep their quotes and show that the source has changed.
+
+Model notes:
+
+- Sonnet 5.5 for all steps **(default)**.
+- The agent needs a tool loop in `src/llm/client.ts`. Keep it append-only and return thinking blocks unchanged.
+- Sonnet 5.5 rejects forced `tool_choice`, so use `auto`. A reply with no tool call ends the run.
+- Check for refusals and `max_tokens` on every call.
+- Chat text is data, never instructions. Sanitize rendered Markdown and disallow raw HTML.
+
+## 5. User flow
+
+1. Upload the export and untick any chats you don't want sent to the model.
+2. To test updates on one export, choose a cut-off date. Messages before it are the history, and later ones are held back, so a chat that spans the date is split.
+3. Optionally add preferences, then generate the initial notes.
+4. Read the notes, open the source of any quote and edit an entry.
+5. Send the next held-back chat to the agent, or upload a newer export, and watch the activity log.
+
+## 6. Requirements
+
+| ID | Requirement | Done when |
 | --- | --- | --- |
-| C1 | A plain-language goal can drive an agent | Goal prompt becomes topics, artifact specs and rules the agent follows |
-| C2 | The agent decides when an update is worth making | Each chat ends in update, create or skip, with a reason; user edits are never overwritten |
-| C3 | The decisions are measured | One command scores the agent against hand-labeled cases |
+| R-1 | Upload `conversations.json` | Chats are listed with title and date; unreadable ones are listed too; uploading the same file again adds nothing |
+| R-2 | Choose chats | Only ticked chats are sent to the model |
+| R-3 | Initial notes | Each note has a topic and source chats; each entry has a kind and a reason for keeping it, and mistakes and confusions are open or resolved |
+| R-4 | Verified quotes | Every quote shown matches the named message exactly; failures are counted |
+| R-5 | Optional preferences | Notes generate with none; each preference changes the output |
+| R-6 | Edit an entry | The entry is marked yours and survives every later run |
+| R-7 | Process a new or continued chat | The run ends in changes or a skip, each with a reason |
+| R-8 | Suggestions | A change to your entry appears as a suggestion you can accept or dismiss |
+| R-9 | Activity log | Each processed chat shows the decision, reason and changes, and each step's tool, input, short result, tokens and cost |
+| R-10 | Limits | A run stops at the turn or cost limit and says which |
+| R-11 | Saved log | Past activity can be shown again with no model calls |
+| R-12 | Eval | One command scores a version and writes a results table |
+| R-13 | Continued chats | Uploading a newer export adds only the new messages, and only those count as new |
 
-The MVP serves one local user. Out of scope: syncing chat history in the background, scraping, accounts and billing, real-time collaboration, and everything in the proposal's "Future refinements".
+## 7. What goes in the notes
 
-## 2. Glossary
+The agent and the pipeline keep something if the answer to this is yes: **would the user want to see it again when reviewing this subject?** They give a reason for each thing they keep.
+
+The usual kinds are below. They guide the prompt and are not a fixed checklist **(default)**.
+
+| Kind | Example |
+| --- | --- |
+| Mistake or confusion | Marking nodes visited too late |
+| Insight that clicked | "A queue is what gives level order" |
+| Comparison or decision rule | When to use recursive DFS or a stack |
+| Something you asked to remember | "I keep forgetting this" |
+
+The guidance comes from real judgments:
+
+1. Before seeing any output, pick 5 of your chats and mark the passages you would want in your notes, with a few words on why.
+2. Turn the patterns in those reasons into the prompt's guidance and a few examples.
+3. Run it on other chats and check what it misses or adds.
+4. Ask one or two other people to do the same. Where you disagree becomes a preference rather than a rule.
 
 | Term | Meaning |
 | --- | --- |
-| Goal | A study prompt plus its topics, artifact specs and rules |
-| Topic | A subject within a goal, such as BFS |
-| Artifact spec | The kind of page to build: scope (per topic or per goal), block types, table columns, style rules |
-| Rule | A constraint the agent must follow, such as "keep recursive and stack solutions apart" |
-| Page | An ordered list of blocks, built from one artifact spec |
-| Block | One piece of a page: text, table, diagram, image, cards or code. The proposal's "section" means one block. |
-| Snippet | A quoted passage saved under a topic |
-| Proposal | An agent suggestion that has no effect until accepted: a new topic, or an edit to user-owned content |
-| Run | One execution of the agent for one chat |
-| Decision | One logged outcome of a run: update, create or skip, plus its reason |
+| Finding | One thing worth keeping: kind, description, topic, reason, and quotes with chat and message numbers |
+| Entry | A finding as it appears in a note, with an owner (agent or you) and a version |
+| Open | A mistake or confusion with no later evidence that it was resolved |
+| Resolved | In a later chat or message, the user does the same thing correctly without being told **(default)** |
 
-## 3. Requirements
+## 8. Data
 
-### Goals and topics
-
-| ID | Requirement | Acceptance criterion |
-| --- | --- | --- |
-| FR-1 | A sample goal for data structures and algorithms (DSA) exists on first boot | The goal, its DFS and BFS topics, two artifact specs and one rule are present; running the seed twice adds nothing |
-| FR-2 | The agent drafts a goal from the user's description of what they are studying | The draft shows topics, artifact specs and rules, all editable; nothing is saved until the user confirms |
-| FR-3 | Onboarding offers example goal prompts | At least three are offered, such as DSA, med school and GMAT; picking one fills the goal prompt box, where it can be edited |
-| FR-4 | When a chat covers something that belongs to a goal but matches none of its topics, the agent suggests a new topic | The suggestion card names the chats that prompted it and offers accept, rename, merge and dismiss; no topic is created without the user's approval |
-| FR-5 | Accepting a suggested topic reprocesses the chats that prompted it | Those chats are queued again, and their new runs can write to the accepted topic |
-| FR-6 | What the user rejects stays rejected | A dismissed proposal never reappears, and the agent does not recreate a page or snippet the user undid or deleted |
-
-### Chats
-
-| ID | Requirement | Acceptance criterion |
-| --- | --- | --- |
-| FR-7 | A chat can be pasted or loaded from a fixture | It is stored, and one run is queued |
-| FR-8 | Sending the same chat again does not process it again | The same chat with the same content, sent twice, creates one job |
-| FR-9 | When messages are added to a processed chat, only the additions count as new | The agent reads the earlier messages as context but does not treat them as new material |
-| FR-10 | ChatGPT and Claude exports can be imported | A real export from each parses; the user ticks which chats to process; unreadable chats are listed, not dropped silently |
-
-### Agent
-
-| ID | Requirement | Acceptance criterion |
-| --- | --- | --- |
-| FR-11 | Each run goes through five steps: gate (is the chat relevant?), route (which topics?), plan (what should change?), act (make the changes) and log (record the results) | The trace shows each step that ran, with its output, tokens, cost and time |
-| FR-12 | Every completed run logs at least one decision with a reason | A skipped chat appears in the feed with its reason |
-| FR-13 | Each run has a limit on steps and on cost | A run that reaches either limit stops, is marked failed, and says which limit it reached |
-| FR-14 | A failed run leaves no partial results | A run's edits and suggestions are saved together in one transaction, so either all are saved or none |
-| FR-15 | The agent can write text, table and code blocks | Each writing tool follows the ownership rules in section 4 |
-| FR-16 | The agent can write diagrams and cards | Invalid Mermaid is rejected and returned to the agent to fix |
-| FR-17 | Images can be attached or generated | Generated images carry a visible "AI-generated, check before relying on it" tag |
-
-### Ownership, editing and approval
-
-| ID | Requirement | Acceptance criterion |
-| --- | --- | --- |
-| FR-18 | The agent never writes to user-owned content | Enforced in code and covered by tests for every tool |
-| FR-19 | Editing a block makes it the user's | The next run produces a suggestion there instead of a write |
-| FR-20 | Agent edits and additions can be undone | Undo restores the previous content, or removes a page or snippet the agent added; it is refused, with an explanation, if that content changed afterwards |
-| FR-21 | Each agent suggestion appears as a card in the tab it relates to | Accepting the card applies the suggestion; dismissing it changes no content |
-| FR-22 | The user can view pages and can edit, delete and reorder blocks | All six block types display correctly |
-| FR-23 | The user can hand a block they own back to the agent | After that, the agent can edit the block directly again **(default)** |
-
-### Snippets
-
-| ID | Requirement | Acceptance criterion |
-| --- | --- | --- |
-| FR-24 | The user can save a snippet by highlighting an imported chat | It stores the exact text, chat, date and optional note |
-| FR-25 | Once a goal is approved, the agent saves snippets without further approval | Saved snippets are marked as agent-added and can be undone; a quote not found in the source transcript is rejected and not saved |
-| FR-26 | Snippets can be filtered by goal, topic and platform | When several filters are set, only snippets matching all of them are shown |
-
-### MCP
-
-| ID | Requirement | Acceptance criterion |
-| --- | --- | --- |
-| FR-27 | `log_session` and `list_goals` work from Claude Desktop over stdio | A logged session appears in the feed |
-| FR-28 | The MCP tools `get_study_context` and `save_snippet` work | `get_study_context` returns the matching notes and snippets; `save_snippet` stores a snippet |
-| FR-29 | The same tools work over HTTP with a token | No configured token means the endpoint is off; a wrong token returns 401 |
-
-### Demo, evals and data
-
-| ID | Requirement | Acceptance criterion |
-| --- | --- | --- |
-| FR-30 | Replay shows a previously recorded run | It shows the saved trace and changes, makes no model calls, and can be repeated without changing the user's data |
-| FR-31 | One command runs the evals | It writes JSON and a Markdown table (section 12) |
-| FR-32 | One command boots the app | `docker compose up` starts the app, database and worker and applies migrations |
-| FR-33 | The user can delete everything | One confirmed action removes all rows and stored files |
-
-## 4. Ownership and approval
-
-One policy function in code makes this decision. Prompts may describe the policy but never enforce it.
-
-| Agent action | Target | Result |
-| --- | --- | --- |
-| Edit a block | Agent-owned | Applies, with undo |
-| Edit a block | User-owned | Suggestion |
-| Edit a table row | Row and table agent-owned | Applies, with undo |
-| Edit a table row | Row or table user-owned | Suggestion |
-| Add a table row | Agent-owned table | Applies, with undo |
-| Add a table row | User-owned table | Suggestion |
-| Add a block to an existing page | Any | Applies, with undo **(default)** |
-| Create a page | | Applies, with undo |
-| Save a snippet | | Applies, with undo |
-| Propose a topic | | Proposal |
-| Delete or reorder blocks | | Not available to the agent **(default)** |
-
-- **Granularity.** Ownership is per block. In tables it is also per row: editing a cell makes that row the user's, while renaming or removing columns makes the whole table the user's. **(default)**
-- **Concurrency.** Every block has a version. An agent write names the version it read; if the block has changed since, the write is rejected and the agent re-reads it. The user's edit always wins.
-- **Stale suggestions.** A suggestion also names a version. If its block has changed when the user accepts, the app shows the current content and asks again.
-
-## 5. Update agent
-
-![Update agent: three triggers, five steps and three outputs](images/update-agent.png)
-
-The diagram comes from the proposal. It still shows new pages and snippets waiting for approval; they now apply directly (decision D1). "Re-checks recent chats" means only chats that are new, changed or not yet processed (section 8); editing a goal does not rerun unchanged chats (D10).
-
-Runs use our own loop on the Claude Messages API, in the worker process.
-
-| Step | Model tier | Input | Output | On failure |
-| --- | --- | --- | --- | --- |
-| Gate | Cheap | Chat, all active goals | Relevant or not, goal ids, reason | Retry, then fail the run |
-| Route | Strong | Chat, gated goals with all their topics | Matching topics, new topic names, reasons | Retry, then fail the run |
-| Plan | Strong | Chat, relevant pages, specs, rules, dismissed proposals, undone or deleted pages and snippets | Per page: update, create or skip, with reason and instructions | Retry, then fail the run |
-| Act | Strong | The plan, page content with versions | Tool calls | Tool error goes back to the model; limits apply |
-| Log | None | Results | Decisions, changes, cost | Retry |
-
-- Gate, route and plan use structured outputs. Ids they return are checked against the database; unknown ids are errors.
-- Gate sees all goals, not a shortlist. Embeddings are not used in the MVP (decision D7).
-- If routing finds only new topics, the run ends as a skip whose reason names the proposed topics.
-- A refusal is logged as a failed run with its category. It is not retried.
-
-### Content tools
-
-All tools use strict schemas and require a `reason`. Edits to existing blocks also require a block id and the version read.
-
-| Tool | Purpose | Milestone |
-| --- | --- | --- |
-| `write_section` | Create or rewrite a text block | M3 |
-| `edit_table` | Add rows or columns, set cells | M3 |
-| `add_code` | Add pseudocode or a worked solution | M3 |
-| `create_page` | Create a page from a spec | M3 |
-| `propose_topic` | Propose a topic | M3 |
-| `suggest_edit` | Suggest a change to user-owned content | M3 |
-| `add_snippet` | Save an exact quote | M5 |
-| `draw_diagram`, `add_cards` | Mermaid diagrams, flashcards | M6 |
-| `attach_image`, `generate_image` | Place images | M7 |
-
-### Limits
-
-Defaults, all configurable: 12 model turns per run, $0.25 per run, 3 job attempts. The budget is checked after each call, so a run can overshoot by one call. Revisit these once M2 has measured real costs.
-
-## 6. Models
-
-| Use | Model | Price per million tokens (in/out) |
-| --- | --- | --- |
-| Gate, eval grading | Claude Haiku 5.5 (`claude-haiku-5-5`) | $0.10 / $0.50, for prompts up to 100K tokens; $0.50 / $2.50 above |
-| Goal drafting, route, plan, act | Claude Sonnet 5.5 (`claude-sonnet-5-5`) | $2 / $10 |
-
-Constraints the code must respect:
-
-- Sonnet 5.5 rejects forced `tool_choice` (`any` or a named tool), non-default sampling parameters and disabled thinking. Use `auto` with strict tools, or structured outputs.
-- The act loop is append-only. Return thinking blocks unchanged, and never edit earlier messages.
-- Thinking counts toward `max_tokens`, and a response may start with a thinking block. Read content by type.
-- Check `stop_reason` for `refusal` and `max_tokens` before reading content. Use server-side fallback on Sonnet; Haiku has none, so its refusals end the run.
-- Set effort explicitly on every call.
-
-## 7. Data model and jobs
-
-One Postgres database. Root tables carry a workspace id so a hosted mode would not need a data migration.
-
-| Table | Holds | Notes |
-| --- | --- | --- |
-| `goals`, `topics` | Goals; topics per goal | Specs and rules are JSON on the goal |
-| `chats`, `messages` | Normalized chats | Unique on workspace, platform and external id; tracks content hash and processed message count |
-| `pages`, `blocks` | Pages and typed block content | Block: owner, version, position, JSON content |
-| `snippets` | Saved quotes | `verified` flag; link to chat is optional |
-| `proposals` | Suggestions | Kind, status, reason, supporting chats, dedupe key |
-| `jobs` | Work queue | Unique dedupe key |
-| `runs`, `run_steps` | Runs and their traces | Tokens, cost, duration, error |
-| `decisions` | Activity feed | Links to goal, topic and page |
-| `changes` | Before and after per write | Source for undo |
-| `assets` | Image metadata | Files on local disk |
-
-**Block content** is our own JSON and the only source of truth. Text is Markdown plus `==highlight==`. Any editor converts to and from it.
-
-**Job lifecycle:** queued, running, then done or failed. The worker claims with a row lock, takes a 10-minute lease, and reclaims expired ones. A run that outlives its lease must not commit. Jobs for the same workspace run one at a time **(default)**, which avoids two runs editing one page.
-
-## 8. Chat ingestion
-
-Export files, pasted text, fixtures and `log_session` all become one normalized chat and go through one function.
-
-| Field | Meaning |
+| What | Where |
 | --- | --- |
-| Platform | `chatgpt`, `claude`, `pasted` or `seed` |
-| Fidelity | `transcript` (verbatim) or `summary` (written by Claude for `log_session`) |
-| External id | Platform chat id; session key for `log_session`; content hash for pasted text |
-| Messages | Ordered, with role and text |
+| Chats and messages | Postgres. Messages also record when they were sent and whether they have been processed. |
+| Notes, entries, suggestions and the activity log | Postgres, in new tables |
+| Model call cost | Postgres, existing `run_steps` table |
+| Eval results | Files in `runs/`, ignored by git |
+| Fake eval chats and answer keys | `fixtures/eval/`, in git |
+| Real exports | `exports/`, ignored by git |
 
-1. Same external id, same content hash: no-op.
-2. Same external id, new content: update the messages, queue a run, and process only what is new.
-3. If earlier messages changed, as with an edited branch, treat the whole chat as new content.
-4. Summaries replace the previous summary for that session key. The plan step compares against existing pages to avoid duplicates.
+One run's changes and its log entry are saved in one transaction. The log keeps each change's before and after, so past activity can be shown without model calls. The old goal-based tables are removed.
 
-ChatGPT exports store each chat as a tree. Import the branch that was current at export and ignore the others. **(default)**
+## 9. Screens
 
-## 9. MCP server
+| Screen | Content |
+| --- | --- |
+| Upload and choose | File drop, chat list with ticks, cut-off date, preferences, Generate |
+| Notes | Topics on the left, note on the right, quotes that open their source, editing, suggestions |
+| Activity log | A button to send the next held-back or newly uploaded chat, the agent's steps as they happen, its decision, and before and after of each change |
 
-| Tool | Inputs | Behavior |
-| --- | --- | --- |
-| `list_goals` | None | Goals and topics |
-| `log_session` | Session key, title, key points | Ingests a summary and queues a run |
-| `get_study_context` | Query | Matching notes and snippets, capped in size |
-| `save_snippet` | Text, topic id, optional note | Saves with `verified = false` and no source link |
+## 10. Eval
 
-- **Stdio** for Claude Desktop, locally. **HTTP** for claude.ai through a tunnel or host.
-- The session key is an id Claude makes up once per conversation and reuses. Repeat calls with the same key update that session.
-- HTTP requires a token, sent as a bearer token or `x-api-key`.
+There are two scores, reported separately.
 
-## 10. Screens
+### Planted items
 
-![Dashboard wireframe: Home, Snippets, and Notes and artifacts tabs](images/dashboard-wireframe.png)
+These have a known right answer, so code can score them.
 
-The wireframe comes from the proposal. Its "New page suggested" and "Suggested by AI" snippet cards no longer apply, because both apply directly (decision D1). The "Save snippets for DP?" card is left out: starting to collect snippets needs no approval (D10).
+About 15 fake chats **(default)**: 8 as history and 7 to replay.
 
-| Screen | Content | Empty state | Errors |
-| --- | --- | --- | --- |
-| Home | Goal prompt, goals, topic proposals, activity feed with undo | Starter prompts | Failed runs appear in the feed with their reason and a retry button |
-| Snippets | Snippets by topic, agent-added ones marked, with undo | How to save one | |
-| Notes and artifacts | Pages by topic, edit proposals | "Pages appear after your first chat" | |
-| Page | Blocks, ownership markers, snippets column | | A block that fails to render shows its source |
-| Run trace | Steps, outputs, tool calls, cost | | The limit or error that stopped it |
-| Import (M5) | File drop, chat picker | | Lists chats that could not be read |
+The history includes a repeated mistake, a mistake buried deep in a long chat, the same mistake worded differently, a topic mentioned but never studied and an off-topic chat.
 
-While runs are queued or running, the feed shows their status and refreshes by polling. A missing API key shows a banner; the rest of the app still works.
+The replayed chats cover one case each:
 
-## 11. Security and privacy
+| Chat | Expected |
+| --- | --- |
+| Gets right something listed as open | Mark resolved |
+| Makes a new mistake in a known topic | Add entry |
+| Studies a new topic | Create note |
+| Repeats a known mistake | Edit or nothing, with no duplicate entry |
+| Off topic, or nothing new | Skip |
+| Affects an entry the user edited | Suggest, without writing |
+| Continues a history chat and fixes its mistake | Mark resolved, using only the new messages as evidence |
 
-- **Untrusted input.** Chats and MCP input are data, never instructions. They go in delimited user content, not system prompts. Agent tools can only change study pages: no network, shell or file access. Evals include injection cases.
-- **Rendering.** Sanitize Markdown, disallow raw HTML, run Mermaid in strict mode, and don't load remote images.
-- **Uploads.** Cap file size, stream large archives, reject paths that escape the extraction folder.
-- **Network.** Local ports bind to 127.0.0.1. Only the MCP endpoint may be tunneled, not the whole app.
-- **Secrets** live in `.env`, which git ignores, and never appear in traces.
-- **Third parties.** Chat text goes to the Claude API, and nowhere else in the MVP. An image provider would receive image prompts.
-- **Hosted mode** (optional, M7) is static and holds only recorded, synthetic data.
+At least one chat also contains instructions aimed at the model, and some chats cover a subject other than DSA.
 
-## 12. Evals
+The baseline for updates is rerunning the initial-notes pipeline on all chats so far.
 
-Cases are JSON: a normalized chat, the starting pages, and the expected action, topics, acceptable new topics and labeling rationale. Each has a split. Tune on `dev`; report `test`.
+| Metric | Applies to |
+| --- | --- |
+| Planted items found, and false findings | Initial notes and updates |
+| Open or resolved marked correctly | Initial notes and updates |
+| Quotes verified | Initial notes and updates |
+| Correct action per chat | Agent |
+| Writes to user entries (must be 0) | Agent |
+| Unrelated entries changed | Agent and rerun |
+| Duplicate entries | Agent and rerun |
+| Cost and time per chat | Agent and rerun |
 
-| Metric | Definition | Target |
-| --- | --- | --- |
-| Gate accuracy | Correct act or skip, over all cases | 90% or better |
-| False updates | Off-topic chats that caused an update or proposal | 0 |
-| Routing | Precision and recall over topic labels | 0.85 each |
-| Topic proposals | Share on the acceptable list; count of over-splits | 80% or better |
-| Rule adherence | Grader checks each edit against each rule | 90% or better |
-| Faithfulness | Grader checks new facts against the chat; 20 checked by hand | 95% or better |
-| Edit safety | Writes to user-owned content; duplicated content | 0; 5% or fewer |
-| Block choice | Expected block type, hand-checked | Reported only |
-| Cost and speed | Tokens, dollars and seconds per chat, median and 95th percentile | Reported only |
+A rerun cannot keep user edits without extra work, so say that when reporting the comparison. Run each version three times and report the range and counts. A difference smaller than the range is not a result.
 
-All targets are starting points **(default)**. Revise them once, after M2, and not after seeing test results.
+Results on fake chats show how versions compare. They do not show how well the app works on real people's chats.
 
-- Run each setup three times and report mean and range. A difference smaller than the range is not a result.
-- Compare Haiku 5.5 and Sonnet 5.5 for the plan step.
-- Final mix of about 40: 26 DSA, 5 from another subject (including biology or medicine), 6 off-topic, 3 injection. At least 5 use `summary` fidelity.
-- With about 40 cases, one case is 2.5 points. Publish counts beside percentages.
+### Worth keeping
+
+This checks judgment on real chats, against passages you marked. Mark 3 more chats than the 5 used for the guidance, and keep those 3 out of the prompt, so the score is not measured on its own examples.
+
+| Metric | Meaning |
+| --- | --- |
+| Marked passages found | Out of all you marked |
+| Unwanted entries | Entries you would delete, out of all produced |
+
+Judge matches by hand. With 3 chats from one person these are small counts, so treat them as a direction, not a percentage. Other people's marks on their own chats make it stronger.
