@@ -16,7 +16,7 @@ New activity reaches the app when you upload a newer export. It can be a new cha
 
 | Piece | What it does |
 | --- | --- |
-| Upload | Reads a ChatGPT export, finds new and continued chats, and lets you choose which to use |
+| Upload | Reads a ChatGPT export, finds new and continued chats, and saves only the ones you tick |
 | Initial notes | A pipeline that writes notes by topic from the older chats, with verified quotes |
 | Update agent | Reads each new or continued chat, decides what to do, does it with tools and records it in an activity log |
 | Eval | Scores the initial notes and the agent on fake chats with known answers |
@@ -75,7 +75,7 @@ Model notes:
 
 ## 5. User flow
 
-1. Upload the export and untick any chats you don't want sent to the model.
+1. Upload the export and tick the chats you want to use. None are ticked at first, and only ticked chats are saved.
 2. To test updates on one export, choose a cut-off date. Messages before it are the history, and later ones are held back, so a chat that spans the date is split.
 3. Optionally add preferences, then generate the initial notes.
 4. Read the notes, open the source of any quote and edit an entry.
@@ -85,8 +85,8 @@ Model notes:
 
 | ID | Requirement | Done when |
 | --- | --- | --- |
-| R-1 | Upload `conversations.json` | Chats are listed with title and date; unreadable ones are listed too; uploading the same file again adds nothing |
-| R-2 | Choose chats | Only ticked chats are sent to the model |
+| R-1 | Upload `conversations.json` | Chats are listed with title and date before anything is saved; unreadable ones are listed too; uploading the same file again adds nothing |
+| R-2 | Choose chats | New chats start unticked; only ticked chats are saved to the database and sent to the model; a saved chat can be unticked, which keeps it from the model |
 | R-3 | Initial notes | Each note has a topic and source chats; each entry has a kind and a reason for keeping it, and mistakes and confusions are open or resolved |
 | R-4 | Verified quotes | Every quote shown matches the named message exactly; failures are counted |
 | R-5 | Optional preferences | Notes generate with none; each preference changes the output |
@@ -130,7 +130,7 @@ The guidance comes from real judgments:
 
 | What | Where |
 | --- | --- |
-| Chats and messages | Postgres. Messages also record when they were sent and whether they have been processed. |
+| Chats and messages | Postgres, for ticked chats only. Messages also record when they were sent and whether they have been processed. |
 | Notes, entries, suggestions and the activity log | Postgres, in new tables |
 | Model call cost | Postgres, existing `run_steps` table |
 | Eval results | Files in `runs/`, ignored by git |
@@ -143,7 +143,7 @@ One run's changes and its log entry are saved in one transaction. The log keeps 
 
 | Screen | Content |
 | --- | --- |
-| Upload and choose | File drop, chat list with ticks, cut-off date, preferences, Generate |
+| Upload and choose | File drop, chat list with ticks, saving the ticked chats, deleting a saved chat, cut-off date, preferences, Generate |
 | Notes | Topics on the left, note on the right, quotes that open their source, editing, suggestions |
 | Activity log | A button to send the next held-back or newly uploaded chat, the agent's steps as they happen, its decision, and before and after of each change |
 

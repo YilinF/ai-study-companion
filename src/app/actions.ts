@@ -34,3 +34,11 @@ export async function setSelected(ids: string[], selected: boolean): Promise<voi
     .where(and(eq(chats.workspaceId, currentWorkspaceId()), inArray(chats.id, input.ids)));
   revalidatePath("/");
 }
+
+/** Removes a chat and its messages from the database. The export file is not touched. */
+export async function deleteChat(id: string): Promise<void> {
+  await getDb()
+    .db.delete(chats)
+    .where(and(eq(chats.workspaceId, currentWorkspaceId()), eq(chats.id, z.uuid().parse(id))));
+  revalidatePath("/");
+}

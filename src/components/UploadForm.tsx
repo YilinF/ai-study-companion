@@ -21,6 +21,7 @@ export function UploadForm() {
             name="file"
             accept=".json,application/json"
             required
+            className="cursor-pointer text-gray-600 file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-solid file:border-gray-400 file:bg-gray-100 file:px-3 file:py-1.5 file:font-medium file:text-gray-900 hover:file:bg-gray-200"
             onChange={(e) => setTooBig((e.target.files?.[0]?.size ?? 0) > MAX_UPLOAD_MB * 1024 * 1024)}
           />
         </label>

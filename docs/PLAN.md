@@ -20,7 +20,7 @@ The 15 trimmed DSA chats hold about 300,000 characters of message text (roughly 
 | M4 Pipeline | Extract, group and write; entry format with owner and version | A results table for both, and a choice of which makes the notes |
 | M5 Agent | Tool loop, tools, code rules, limits; run from the command line | A new chat produces correct changes or a skip, with a saved record of its steps; user entries are never written |
 | M6 Activity log | Cut-off date that can split a chat, activity log screen, entry editing, suggestions; rerun baseline and agent scores | Held-back and continued chats run in date order in the browser; the results table compares agent and rerun |
-| M7 Demo | Written results, one failure case, demo video, README | The README links the video, shows the results and gets someone else running |
+| M7 Demo | Save only ticked chats on upload (R-2), written results, one failure case, demo video, README | The README links the video, shows the results and gets someone else running |
 
 **Checkpoint after M2:** read the notes on your own chats. If you would delete most of what they kept, or it is generic, fix the prompt before going on.
 

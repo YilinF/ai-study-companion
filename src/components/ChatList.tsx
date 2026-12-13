@@ -1,22 +1,32 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
-import { setSelected } from "@/app/actions";
+import { deleteChat, setSelected } from "@/app/actions";
 import type { ListedChat } from "@/ingest/list";
 
 export function ChatList({ chats }: { chats: ListedChat[] }) {
   const [, startTransition] = useTransition();
-  const [shown, tick] = useOptimistic(chats, (current, change: { ids: string[]; selected: boolean }) =>
-    current.map((c) => (change.ids.includes(c.id) ? { ...c, selected: change.selected } : c)));
+  const [shown, apply] = useOptimistic(chats, (current, change: { ids: string[]; selected?: boolean }) =>
+    // A change without `selected` is a deletion.
+    change.selected === undefined
+      ? current.filter((c) => !change.ids.includes(c.id))
+      : current.map((c) => (change.ids.includes(c.id) ? { ...c, selected: change.selected! } : c)));
 
   const readable = shown.filter((c) => !c.readError);
   const ticked = readable.filter((c) => c.selected).length;
   const save = (ids: string[], selected: boolean) =>
     startTransition(async () => {
-      tick({ ids, selected });
+      apply({ ids, selected });
       await setSelected(ids, selected);
     });
   const all = (selected: boolean) => save(readable.map((c) => c.id), selected);
+  const remove = (chat: ListedChat) => {
+    if (!confirm(`Delete "${chat.title}" and its messages from the app? This cannot be undone.`)) return;
+    startTransition(async () => {
+      apply({ ids: [chat.id] });
+      await deleteChat(chat.id);
+    });
+  };
 
   return (
     <div className="space-y-2">
@@ -31,8 +41,8 @@ export function ChatList({ chats }: { chats: ListedChat[] }) {
       </div>
       <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200">
         {shown.map((chat) => (
-          <li key={chat.id}>
-            <label className="flex items-start gap-3 px-3 py-2">
+          <li key={chat.id} className="flex items-start gap-3 px-3 py-2">
+            <label className="flex min-w-0 flex-1 items-start gap-3">
               <input
                 type="checkbox"
                 className="mt-1"
@@ -49,6 +59,14 @@ export function ChatList({ chats }: { chats: ListedChat[] }) {
                 </span>
               </span>
             </label>
+            <button
+              type="button"
+              aria-label={`Delete ${chat.title}`}
+              className="text-sm text-gray-500 underline hover:text-red-700"
+              onClick={() => remove(chat)}
+            >
+              Delete
+            </button>
           </li>
         ))}
       </ul>
