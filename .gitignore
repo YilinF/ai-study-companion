@@ -164,3 +164,6 @@ next-env.d.ts
 
 # Earlier designs, kept locally
 /docs/Archive/
+
+# Run outputs contain quotes from personal chats
+/runs/

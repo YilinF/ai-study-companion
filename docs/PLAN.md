@@ -12,24 +12,103 @@ The 15 trimmed DSA chats hold about 300,000 characters of message text (roughly 
 
 ## 2. Milestones
 
-| Milestone | Work | Done when |
-| --- | --- | --- |
-| M1 Ingest | ChatGPT parser with fixtures, upload, chat list with ticks | The 15 real chats are listed; the same file adds nothing twice; a longer version of a chat adds only the new messages |
-| M2 First notes | Single call, quote check, preferences, new note tables, per-run cost cap, plain notes screen | Notes from the real chats have verified quotes; cost is recorded |
-| M3 Eval | Fake chats, answer key, eval script; score the single call on both scores | One command prints the planted-item metrics, and your marked chats are scored by hand |
-| M4 Pipeline | Extract, group and write; entry format with owner and version | A results table for both, and a choice of which makes the notes |
-| M5 Agent | Tool loop, tools, code rules, limits; run from the command line | A new chat produces correct changes or a skip, with a saved record of its steps; user entries are never written |
-| M6 Activity log | Cut-off date that can split a chat, activity log screen, entry editing, suggestions; rerun baseline and agent scores | Held-back and continued chats run in date order in the browser; the results table compares agent and rerun |
-| M7 Demo | Save only ticked chats on upload (R-2), written results, one failure case, demo video, README | The README links the video, shows the results and gets someone else running |
+Each milestone has the same four parts. A milestone is finished when every **Verify** line passes, not when the work feels done.
 
-**Checkpoint after M2:** read the notes on your own chats. If you would delete most of what they kept, or it is generic, fix the prompt before going on.
+- **Build:** what gets made.
+- **You do:** work only you can do, and when it must be finished.
+- **Verify:** checks anyone can run. `Requirement` numbers are in [SPEC.md](SPEC.md).
+- **Handoff:** what the next milestone starts from.
+
+### M1 Ingest
+
+- **Build:** ChatGPT parser with fixtures; upload; chat list with ticks (R-1, R-2, R-13).
+- **You do:** read `node_modules/next/dist/docs/` on upload size limits before the upload work.
+- **Verify:**
+  - `pnpm test` passes, including parser fixtures for a branched chat, voice chat, `thoughts` messages, empty root, attachment and unreadable chat.
+  - Uploading the 15 real chats lists 15 with titles and dates; unreadable ones are listed too.
+  - Uploading the same file again adds 0 chats and 0 messages.
+  - Uploading a longer version of one chat adds only its new messages.
+  - Every message has a timestamp, or falls back to the previous message's.
+- **Handoff:** the database holds chats and messages, each with a time and a processed flag. M2 reads only from there.
+
+### M2 First notes
+
+- **Build:** single call over all ticked chats; quote check; quotes saved as snippets; preferences; note, entry and snippet tables; per-run cost cap; plain notes screen (R-3, R-4, R-5, R-14 for stored snippets).
+- **You do, before the prompt is written:** mark passages in 5 of your chats, with a reason for each (see section 3). Do this before looking at any output for those chats.
+- **Verify:**
+  - One run on the 15 real chats ends with notes, and every entry has a kind, a reason and quotes.
+  - Every quote shown matches its message exactly; the run reports how many quotes were rejected.
+  - Every run, including scripts, has a job, so the cost cap applies; the run's cost is recorded.
+  - A run that goes over the cap stops and says so.
+  - The call does not run out of output (default 16,000 tokens). If it does, stream or write one note per call.
+  - With no preferences it still generates; changing one preference changes the output.
+- **Checkpoint (read before M3):** read the notes against your marks. If you would delete most of them, or they are generic, fix the prompt first. Write down what you changed.
+- **Handoff:** a baseline notes run you can reproduce, a measured cost per run, and your 5 marked chats turned into prompt guidance.
+
+### M3 Eval
+
+- **Build:** about 15 fake chats and an answer key in `fixtures/eval/`; an eval script (R-12).
+- **You do:** mark 3 more chats, kept out of the prompt, before seeing any output for them. Draft the fake chats during M1 and M2: at least two long ones, one split into an earlier and a later part, one with instructions aimed at the model, some outside DSA. Hand-edit them to be messy, and check every planted item.
+- **Verify:**
+  - One command scores the single call and prints planted items found, false findings, open or resolved correct and quotes verified.
+  - The score is written to `runs/` (ignored by git).
+  - Each version is run 3 times and the range is reported.
+  - "Worth keeping" is scored by hand on your 3 held-out chats, and reported separately from the planted-item score.
+- **Handoff:** a results table with one row (single call). M4 and M5 add rows to it.
+
+### M4 Pipeline
+
+- **Build:** extract, group, write; entry format with owner and version (SPEC section 3).
+- **Verify:**
+  - The pipeline passes the same eval command as M3.
+  - The results table has single call and pipeline side by side, with cost and time.
+  - You choose which one makes the notes, and write one line on why.
+  - Both cases of "same mistake worded differently" are in the fake chats and counted.
+- **Handoff:** one way of making the initial notes, and entries that carry an owner and a version.
+
+### M5 Agent
+
+- **Build:** tool loop in `src/llm/client.ts`, all tools including `save_snippet`, the code rules and limits, run from the command line (R-7, R-10).
+- **Order of work:** `skip` and `add_entry` first; then add the other tools.
+- **Verify:**
+  - A new chat produces changes or a skip, each with a reason.
+  - On the 7 replayed fake chats, each gets its expected action (SPEC section 10).
+  - Writes to user entries: 0 across all runs.
+  - A stale version, an inexact quote and a delete are each rejected by code, with a test for each.
+  - A run stops at the turn or cost limit and says which.
+  - A failed run leaves the notes unchanged.
+  - Every run's steps are saved.
+  - The agent and the rerun of the pipeline both appear in the results table.
+- **Handoff:** a saved record of each run's steps, which M6 shows on screen.
+
+### M6 Activity log
+
+- **Build:** cut-off date that can split a chat; activity log screen; entry editing; suggestions; snippets screen; chat view with saving snippets by hand (R-6, R-8, R-9, R-11, R-14).
+- **Verify:**
+  - Held-back and continued chats run in date order in the browser.
+  - Editing an entry marks it yours; a later run only suggests changes to it, and you can accept or dismiss each.
+  - Reopening a past run shows its log with no model calls.
+  - Every snippet is in one list, opens its chat at that message, and only you can delete it.
+  - The results table is rerun with the agent and rerun rows complete.
+- **Handoff:** everything the demo shows works in the browser.
+
+### M7 Demo
+
+- **Build:** save only ticked chats on upload (R-2), written results, one failure case, demo video, README.
+- **You do:** ask before showing anyone else's export in the video.
+- **Verify:**
+  - Unticked chats are not in the database and not sent to the model.
+  - The README links the video, shows the results table and names one failure.
+  - Someone else gets it running from the README alone.
+- **Done:** all of the above.
 
 **If behind, cut in this order:**
 
-1. Preferences
-2. Live steps in the activity log (show them after each run)
-3. `suggest_edit` screen (show suggestions in the activity log)
-4. The pipeline's write step (show grouped findings as the notes)
+1. Saving snippets by hand (the agent still saves them)
+2. Preferences
+3. Live steps in the activity log (show them after each run)
+4. `suggest_edit` screen (show suggestions in the activity log)
+5. The pipeline's write step (show grouped findings as the notes)
 
 Do not cut the eval or the protection of user entries.
 
@@ -50,7 +129,7 @@ Also add `runs/` to `.gitignore` before the first real run, because run files co
 
 | ID | Question | Needed by | Default until answered |
 | --- | --- | --- | --- |
-| Q4 | Which verbosity and format choices? | M2 | Short or detailed; bullets or prose |
+| Q4 | Which preferences does M2 build? | M2 | Short or detailed only. Bullets vs. prose is dropped. Notes vs. artifact (concept map, cheatsheet) is deferred until after M6, built from verified entries |
 | Q5 | Are your preferences applied to the agent's writing too? | M5 | Yes |
 | Q7 | Are you working full days? | M1 | Yes |
 
